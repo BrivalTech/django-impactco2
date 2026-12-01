@@ -4,6 +4,7 @@ __pycache__/
 build/
 dist/
 .venv/
+.mypy_cache/
 .pytest_cache/
 .ruff_cache/
 .coverage
@@ -11,6 +12,5 @@ htmlcov/
 .idea
 .DS_Store
 sandbox.py
-page.html
-a11y-eco-report.*
-
+.env
+coverage.xml
