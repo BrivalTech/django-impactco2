@@ -11,6 +11,5 @@ dist/
 htmlcov/
 .idea
 .DS_Store
-sandbox.py
 .env
 coverage.xml
