@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from impactco2.errors import TransportQueryError
+from impactco2.errors import InvalidQueryError
 
 _MAX_DISTANCE = 5000
 _MAX_OCCUPANCY = 9
@@ -18,26 +18,25 @@ class TransportQuery:
 
     def __post_init__(self) -> None:
         if not 1 <= self.distance_km <= _MAX_DISTANCE:
-            raise TransportQueryError(
+            raise InvalidQueryError(
                 f"The distance must be between 1 and {_MAX_DISTANCE} "
                 f"km, value received: {self.distance_km}."
             )
 
         if not 1 <= self.occupancy <= _MAX_OCCUPANCY:
-            raise TransportQueryError(
+            raise InvalidQueryError(
                 f"The occupancy must be between 1 and "
                 f"{_MAX_OCCUPANCY}, value received: {self.occupancy}."
             )
 
         if self.language not in _LANGUAGES:
-            raise TransportQueryError(
-                f"The language must be fr, en or es, value received:"
-                f" {self.language}."
+            raise InvalidQueryError(
+                f"The language must be fr, en or es, value received: {self.language}."
             )
 
         for mode_id in self.transport_mode_ids:
             if mode_id < 1:
-                raise TransportQueryError(
+                raise InvalidQueryError(
                     f"The mode of transport identifier must be greater than "
                     f"or equal to 1, value received: {mode_id}."
                 )

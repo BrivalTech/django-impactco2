@@ -1,18 +1,18 @@
-class ImpactCO2tError(Exception):
-    """All errors raised by transport module"""
+class ImpactCO2Error(Exception):
+    """All errors raised by package module"""
 
 
-class TransportQueryError(ImpactCO2tError):
-    """Error raised when distance is invalid"""
+class InvalidQueryError(ImpactCO2Error):
+    """Error raised when fields are invalid"""
 
 
-class APIServerError(ImpactCO2tError):
+class APIUnavailableError(ImpactCO2Error):
     """Error raised when API returns code status in 5xx"""
 
 
-class APIRejectQueryError(ImpactCO2tError):
+class APIRejectQueryError(ImpactCO2Error):
     """Error raised when API returns code status in 4xx"""
 
 
-class APIContractError(ImpactCO2tError):
-    """Error raised when API returns contract error code"""
+class UnexpectedResponseError(ImpactCO2Error):
+    """Error raised when API returns an unexpected response"""
