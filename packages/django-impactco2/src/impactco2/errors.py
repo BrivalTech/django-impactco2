@@ -1,18 +1,18 @@
-class TransportError(Exception):
+class ImpactCO2tError(Exception):
     """All errors raised by transport module"""
 
 
-class DistanceInvalidError(TransportError):
+class TransportQueryError(ImpactCO2tError):
     """Error raised when distance is invalid"""
 
 
-class OccupancyInvalidError(TransportError):
-    """Error raised when occupancy is invalid"""
+class APIServerError(ImpactCO2tError):
+    """Error raised when API returns code status in 5xx"""
 
 
-class LanguageInvalidError(TransportError):
-    """Error raised when language is invalid"""
+class APIRejectQueryError(ImpactCO2tError):
+    """Error raised when API returns code status in 4xx"""
 
 
-class TransportModeIdInvalidError(TransportError):
-    """Error raised when transport mode id is invalid"""
+class APIContractError(ImpactCO2tError):
+    """Error raised when API returns contract error code"""
