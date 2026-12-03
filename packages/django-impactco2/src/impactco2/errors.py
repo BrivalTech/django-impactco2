@@ -1,5 +1,5 @@
 class ImpactCO2Error(Exception):
-    """All errors raised by package module"""
+    """Base class for all errors raised by the package."""
 
 
 class InvalidQueryError(ImpactCO2Error):
@@ -7,7 +7,8 @@ class InvalidQueryError(ImpactCO2Error):
 
 
 class APIUnavailableError(ImpactCO2Error):
-    """Error raised when API returns code status in 5xx"""
+    """Error raised when API returns code status in 5xx", connexion error
+    and timeout"""
 
 
 class APIRejectQueryError(ImpactCO2Error):

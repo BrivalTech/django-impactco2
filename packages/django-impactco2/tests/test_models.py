@@ -46,11 +46,11 @@ def test_transport_query_invalid_occupancy(occupancy: int) -> None:
 
 
 def test_transport_query_valid_occupancy() -> None:
-    query1 = TransportQuery(distance_km=1)
-    query2 = TransportQuery(distance_km=9)
+    query1 = TransportQuery(distance_km=10)
+    query2 = TransportQuery(distance_km=10, occupancy=9)
 
-    assert query1.distance_km == 1
-    assert query2.distance_km == 9
+    assert query1.occupancy == 1
+    assert query2.occupancy == 9
 
 
 @pytest.mark.parametrize("language", ["it", "de"])
