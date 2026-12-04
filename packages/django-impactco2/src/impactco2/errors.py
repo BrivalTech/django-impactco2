@@ -7,8 +7,7 @@ class InvalidQueryError(ImpactCO2Error):
 
 
 class APIUnavailableError(ImpactCO2Error):
-    """Error raised when API returns code status in 5xx", connexion error
-    and timeout"""
+    """Error raised on a 5xx status, a connection error or a timeout."""
 
 
 class APIRejectQueryError(ImpactCO2Error):

@@ -1,41 +1,53 @@
 from datetime import datetime
 
 from impactco2.errors import UnexpectedResponseError
-from impactco2.models import TransportResult, TransportEmission
+from impactco2.models import TransportEmission, TransportResult
 
 
 def parse_transport_response(data: object, fetched_at: datetime) -> TransportResult:
     if not isinstance(data, dict):
         raise UnexpectedResponseError("JSON object is expected")
-    emissions = ()
-    for element in data:
-        mode_id = data.get("id")
-        if not isinstance(mode_id, int):
-            raise UnexpectedResponseError("Id is not an integer")
-        label = data.get("name")
+
+    items = data.get("data")
+    if not isinstance(items, list):
+        raise UnexpectedResponseError("Response data is not a list")
+
+    emissions: list[TransportEmission] = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise UnexpectedResponseError(f"An object is expected, received {item!r}")
+        mode_id = item.get("id")
+        if not isinstance(mode_id, int) or isinstance(mode_id, bool):
+            raise UnexpectedResponseError(
+                f"'id' must be an integer, received {mode_id!r}"
+            )
+        label = item.get("name")
         if not isinstance(label, str):
-            raise UnexpectedResponseError("Label is not a string")
-        kg_co2e_per_person = data.get("value")
-        if not isinstance(kg_co2e_per_person, float|int):
-            raise UnexpectedResponseError("Value is not an integer or a float")
+            raise UnexpectedResponseError(
+                f"'name' must be a string, received {label!r}"
+            )
+        kg_co2e_per_person = item.get("value")
+        if not isinstance(kg_co2e_per_person, float | int) or isinstance(
+            kg_co2e_per_person, bool
+        ):
+            raise UnexpectedResponseError(
+                f"'value' must be a number, received {kg_co2e_per_person!r}"
+            )
 
-        emissions.push(TransportEmission(
-            mode_id = mode_id,
-            label = label,
-            kg_co2e_per_person = kg_co2e_per_person
-        ))
+        emissions.append(
+            TransportEmission(
+                mode_id=mode_id,
+                label=label,
+                kg_co2e_per_person=float(kg_co2e_per_person),
+            )
+        )
 
-    warning = ""
-    if data.get("warning"):
-        warning = data.get("warning")
-        if not isinstance(warning, str):
-            raise UnexpectedResponseError("Warning is not a string")
+    warning = data.get("warning")
+    if warning is not None and not isinstance(warning, str):
+        raise UnexpectedResponseError("Warning is not a string")
 
-    return {
-        "transport_emissions": emissions,
-        "fetched_at": fetched_at,
-        "warning": warning,
-    }
-
-
-
+    return TransportResult(
+        emissions=tuple(emissions),
+        fetched_at=fetched_at,
+        warning=warning,
+    )
