@@ -35,8 +35,7 @@ def test_parse_transport_100km() -> None:
     assert len(response.emissions) == 3
     assert response.emissions[0].mode_id == 2
     assert response.emissions[0].kg_co2e_per_person == pytest.approx(0.293, rel=1e-3)
-    assert response.emissions[2].kg_co2e_per_person != pytest.approx(0.0,
-                                                                     rel=1e-3)
+    assert response.emissions[2].kg_co2e_per_person != pytest.approx(0.0, rel=1e-3)
 
 
 def test_transport_10km_emission_0_returns_a_float() -> None:
@@ -61,7 +60,7 @@ def test_transport_10km_emission_0_returns_a_float() -> None:
         {"data": [{"id": True, "name": "TGV", "value": 0.293}]},
         {"data": [{"id": 2, "name": "TGV", "value": "0.293"}]},
         {"data": [], "warning": 42},
-        {"data": [...], "warning": "La requete n'est pas authentifiée."}
+        {"data": [...], "warning": "La requete n'est pas authentifiée."},
     ],
 )
 def test_parse_invalid_response_raises(transport_json: object) -> None:
@@ -69,15 +68,12 @@ def test_parse_invalid_response_raises(transport_json: object) -> None:
         parse_transport_response(transport_json, _FETCHED_AT)
 
 
-@pytest.mark.parametrize(
-    "transport_json",
-    [
-        {"data": [...], "warning": "La requete n'est pas authentifiée."}
-    ],
-)
-def test_parse_with_warningresponse_raises(transport_json: object) -> None:
-    with pytest.raises(UnexpectedResponseError):
-        parse_transport_response(transport_json, _FETCHED_AT)
+def test_parse_with_warning_response_raises() -> None:
+    data = {
+        "data": [{"id": 2, "name": "TGV", "value": 0.023}],
+        "warning": "La requete n'est pas authentifiée.",
+    }
 
-    warning_message = transport_json.get("warning")
-    assert warning_message == "La requete n'est pas authentifiée."
+    result = parse_transport_response(data, _FETCHED_AT)
+
+    assert result.warning == "La requete n'est pas authentifiée."

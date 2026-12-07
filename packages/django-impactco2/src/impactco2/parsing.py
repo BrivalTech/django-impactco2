@@ -6,8 +6,7 @@ from impactco2.models import TransportEmission, TransportResult
 
 def parse_transport_response(data: object, fetched_at: datetime) -> TransportResult:
     if not isinstance(data, dict):
-        raise UnexpectedResponseError("JSON object is expected, received {"
-                                      "data!r}")
+        raise UnexpectedResponseError("JSON object is expected, received {data!r}")
 
     items = data.get("data")
     if not isinstance(items, list):
@@ -45,8 +44,7 @@ def parse_transport_response(data: object, fetched_at: datetime) -> TransportRes
 
     warning = data.get("warning")
     if warning is not None and not isinstance(warning, str):
-        raise UnexpectedResponseError("Warning is not a string, received {"
-                                      "warning!r}")
+        raise UnexpectedResponseError("Warning is not a string, received {warning!r}")
 
     return TransportResult(
         emissions=tuple(emissions),
