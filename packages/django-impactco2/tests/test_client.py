@@ -1,0 +1,148 @@
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+
+from impactco2.client import ImpactCO2Client
+from impactco2.errors import (
+    APIRejectQueryError,
+    APIUnavailableError,
+    UnexpectedResponseError,
+)
+from impactco2.models import TransportQuery
+
+_URL = "https://impactco2.fr/api/v1/transport"
+_FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _load_fixture(name: str) -> object:
+    path = _FIXTURES / name
+
+    return json.loads(path.read_text())
+
+
+def test_transport_returns_emissions(respx_mock: respx.MockRouter) -> None:
+    data = _load_fixture("transport_100km_occupancy2_construction.json")
+    respx_mock.get(_URL).mock(return_value=httpx.Response(200, json=data))
+
+    client = ImpactCO2Client()
+    result = client.transport(TransportQuery(distance_km=100))
+
+    assert len(result.emissions) == 3
+
+
+def test_transport_sends_display_all_without_modes(
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    client = ImpactCO2Client()
+    client.transport(
+        TransportQuery(
+            distance_km=10,
+            transport_mode_ids=(),
+            occupancy=2,
+            include_construction=False,
+        )
+    )
+
+    request = route.calls.last.request
+
+    assert request.url.params["km"] == "10"
+    assert request.url.params["displayAll"] == "1"
+    assert request.url.params["occupencyRate"] == "2"
+    assert request.url.params["includeConstruction"] == "0"
+    assert "transports" not in request.url.params
+
+
+def test_transport_sends_selected_modes(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    client = ImpactCO2Client()
+    client.transport(
+        TransportQuery(
+            distance_km=100,
+            transport_mode_ids=(2, 4),
+            occupancy=2,
+            include_construction=True,
+        )
+    )
+
+    request = route.calls.last.request
+
+    assert request.url.params["km"] == "100"
+    assert request.url.params["transports"] == "2,4"
+    assert request.url.params["occupencyRate"] == "2"
+    assert request.url.params["includeConstruction"] == "1"
+    assert "displayAll" not in request.url.params
+
+
+def test_transport_sends_api_key(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+    client = ImpactCO2Client(api_key="test_api_key")
+    client.transport(TransportQuery(distance_km=100))
+
+    request = route.calls.last.request
+    assert request.headers["Authorization"] == "Bearer test_api_key"
+
+
+def test_transport_without_api_key_sends_no_authorization(
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+    client = ImpactCO2Client()
+    client.transport(TransportQuery(distance_km=10))
+
+    request = route.calls.last.request
+    assert "Authorization" not in request.headers
+
+
+@pytest.mark.parametrize(
+    ("status", "expected_error"),
+    [(503, APIUnavailableError), (400, APIRejectQueryError)],
+)
+def test_transport_http_errors(
+    respx_mock: respx.MockRouter, status: int, expected_error: type[Exception]
+) -> None:
+    respx_mock.get(_URL).mock(return_value=httpx.Response(status))
+
+    client = ImpactCO2Client()
+
+    with pytest.raises(expected_error):
+        client.transport(TransportQuery(distance_km=10))
+
+
+@pytest.mark.parametrize(
+    "network_error",
+    [httpx.ConnectTimeout("timeout"), httpx.ConnectError("connection refused")],
+)
+def test_transport_network_errors(
+    respx_mock: respx.MockRouter, network_error: Exception
+) -> None:
+    respx_mock.get(_URL).mock(side_effect=network_error)
+
+    client = ImpactCO2Client()
+
+    with pytest.raises(APIUnavailableError):
+        client.transport(TransportQuery(distance_km=10))
+
+
+def test_transport_non_json_response_raises(respx_mock: respx.MockRouter) -> None:
+    respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, text="<HTML>Update</HTML>")
+    )
+
+    client = ImpactCO2Client()
+
+    with pytest.raises(UnexpectedResponseError):
+        client.transport(TransportQuery(distance_km=10))
