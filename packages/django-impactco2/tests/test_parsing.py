@@ -60,7 +60,6 @@ def test_transport_10km_emission_0_returns_a_float() -> None:
         {"data": [{"id": True, "name": "TGV", "value": 0.293}]},
         {"data": [{"id": 2, "name": "TGV", "value": "0.293"}]},
         {"data": [], "warning": 42},
-        {"data": [...], "warning": "La requete n'est pas authentifiée."},
     ],
 )
 def test_parse_invalid_response_raises(transport_json: object) -> None:
@@ -68,7 +67,7 @@ def test_parse_invalid_response_raises(transport_json: object) -> None:
         parse_transport_response(transport_json, _FETCHED_AT)
 
 
-def test_parse_with_warning_response_raises() -> None:
+def test_parse_reads_warning() -> None:
     data = {
         "data": [{"id": 2, "name": "TGV", "value": 0.023}],
         "warning": "La requete n'est pas authentifiée.",
