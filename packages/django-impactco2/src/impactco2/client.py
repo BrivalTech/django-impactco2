@@ -1,4 +1,6 @@
 from datetime import UTC, datetime
+from types import TracebackType
+from typing import Self
 
 import httpx
 
@@ -65,6 +67,21 @@ class ImpactCO2Client:
             ) from exc
 
         return parse_transport_response(data, datetime.now(UTC))
+
+    def close(self) -> None:
+        """Close the underlying HTTP connection."""
+        self._http.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
 
     def _get(self, path: str, params: dict[str, str | int]) -> httpx.Response:
         """Send a GET request, retrying once on a network or server error."""

@@ -128,18 +128,23 @@ def test_transport_http_errors(
 
 
 @pytest.mark.parametrize(
-    "network_error",
-    [httpx.ConnectTimeout("timeout"), httpx.ConnectError("connection refused")],
+    ("network_error", "expected_call"),
+    [
+        (httpx.ConnectTimeout("timeout"), 2),
+        (httpx.ConnectError("connection refused"), 2),
+    ],
 )
 def test_transport_network_errors(
-    respx_mock: respx.MockRouter, network_error: Exception
+    respx_mock: respx.MockRouter, network_error: Exception, expected_call: int
 ) -> None:
-    respx_mock.get(_URL).mock(side_effect=network_error)
+    route = respx_mock.get(_URL).mock(side_effect=network_error)
 
     client = ImpactCO2Client()
 
     with pytest.raises(APIUnavailableError):
         client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == expected_call
 
 
 def test_transport_non_json_response_raises(respx_mock: respx.MockRouter) -> None:
@@ -179,3 +184,31 @@ def test_transport_retries_once_then_succeeds(
     client.transport(TransportQuery(distance_km=10))
 
     assert route.call_count == 2
+
+
+def test_client_closes_on_with_exit(respx_mock: respx.MockRouter) -> None:
+    respx_mock.get(_URL).mock(return_value=httpx.Response(200, json={"data": []}))
+
+    with ImpactCO2Client() as client:
+        client.transport(TransportQuery(distance_km=120))
+        assert not client._http.is_closed
+
+    assert client._http.is_closed
+
+
+def test_client_closes_on_with_exit_after_error(respx_mock: respx.MockRouter) -> None:
+    respx_mock.get(_URL).mock(return_value=httpx.Response(400))
+
+    with pytest.raises(APIRejectQueryError):
+        with ImpactCO2Client() as client:
+            client.transport(TransportQuery(distance_km=10))
+
+    assert client._http.is_closed
+
+
+def test_client_close() -> None:
+    client = ImpactCO2Client()
+
+    client.close()
+
+    assert client._http.is_closed
