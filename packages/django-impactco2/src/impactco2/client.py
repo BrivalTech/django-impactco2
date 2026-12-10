@@ -13,6 +13,7 @@ from impactco2.parsing import parse_transport_response
 _BASE_URL = "https://impactco2.fr/api/v1"
 _TIMEOUT = httpx.Timeout(10.0, connect=3.0)
 _MAX_ERROR_TEXT = 200
+_MAX_ATTEMPTS = 2
 
 
 class ImpactCO2Client:
@@ -28,7 +29,9 @@ class ImpactCO2Client:
 
     def __repr__(self) -> str:
         """Return string representation of ImpactCO2Client."""
-        return f"ImpactCO2Client(base_url={self._base_url!r},timeout={self._timeout!r})"
+        return (
+            f"ImpactCO2Client(base_url={self._base_url!r}, timeout={self._timeout!r})"
+        )
 
     def transport(self, query: TransportQuery) -> TransportResult:
         """Fetch transport emissions for the query from the Impact CO2 API."""
@@ -46,17 +49,7 @@ class ImpactCO2Client:
         else:
             params["displayAll"] = 1
 
-        try:
-            response = self._http.get("/transport", params=params)
-        except httpx.TransportError as exc:
-            raise APIUnavailableError(f"Impact CO2 API is unreachable: {exc}") from exc
-
-        if response.is_server_error:
-            raise APIUnavailableError(
-                f"Impact CO2 API returned a server error -"
-                f" {response.status_code}: "
-                f"{response.text[:_MAX_ERROR_TEXT]}"
-            )
+        response = self._get("/transport", params)
 
         if response.is_client_error:
             raise APIRejectQueryError(
@@ -72,3 +65,30 @@ class ImpactCO2Client:
             ) from exc
 
         return parse_transport_response(data, datetime.now(UTC))
+
+    def _get(self, path: str, params: dict[str, str | int]) -> httpx.Response:
+        """Send a GET request, retrying once on a network or server error."""
+        for attempt in range(_MAX_ATTEMPTS):
+            is_last_attempt = attempt == _MAX_ATTEMPTS - 1
+
+            try:
+                response = self._http.get(path, params=params)
+            except httpx.TransportError as exc:
+                if is_last_attempt:
+                    raise APIUnavailableError(
+                        f"Impact CO2 API is unreachable: {exc}"
+                    ) from exc
+                continue
+
+            if response.is_server_error:
+                if is_last_attempt:
+                    raise APIUnavailableError(
+                        f"Impact CO2 API returned a server error -"
+                        f" {response.status_code}:"
+                        f" {response.text[:_MAX_ERROR_TEXT]}"
+                    )
+                continue
+
+            return response
+
+        raise AssertionError("unreachable")

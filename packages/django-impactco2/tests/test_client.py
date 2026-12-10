@@ -108,18 +108,23 @@ def test_transport_without_api_key_sends_no_authorization(
 
 
 @pytest.mark.parametrize(
-    ("status", "expected_error"),
-    [(503, APIUnavailableError), (400, APIRejectQueryError)],
+    ("status", "expected_error", "expected_call"),
+    [(503, APIUnavailableError, 2), (400, APIRejectQueryError, 1)],
 )
 def test_transport_http_errors(
-    respx_mock: respx.MockRouter, status: int, expected_error: type[Exception]
+    respx_mock: respx.MockRouter,
+    status: int,
+    expected_error: type[Exception],
+    expected_call: int,
 ) -> None:
-    respx_mock.get(_URL).mock(return_value=httpx.Response(status))
+    route = respx_mock.get(_URL).mock(return_value=httpx.Response(status))
 
     client = ImpactCO2Client()
 
     with pytest.raises(expected_error):
         client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == expected_call
 
 
 @pytest.mark.parametrize(
@@ -146,3 +151,31 @@ def test_transport_non_json_response_raises(respx_mock: respx.MockRouter) -> Non
 
     with pytest.raises(UnexpectedResponseError):
         client.transport(TransportQuery(distance_km=10))
+
+
+def test_transport_success_calls_api_once(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+    client = ImpactCO2Client()
+    client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "first_response",
+    [httpx.ConnectTimeout("timeout"), httpx.Response(503)],
+)
+def test_transport_retries_once_then_succeeds(
+    respx_mock: respx.MockRouter, first_response: httpx.Response | Exception
+) -> None:
+    route = respx_mock.get(_URL).mock(
+        side_effect=[first_response, httpx.Response(200, json={"data": []})]
+    )
+
+    client = ImpactCO2Client()
+    client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 2
