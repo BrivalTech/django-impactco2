@@ -1,5 +1,4 @@
-import json
-from pathlib import Path
+
 
 import httpx
 import pytest
@@ -14,17 +13,13 @@ from impactco2.errors import (
 from impactco2.models import TransportQuery
 
 _URL = "https://impactco2.fr/api/v1/transport"
-_FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def _load_fixture(name: str) -> object:
-    path = _FIXTURES / name
-
-    return json.loads(path.read_text())
-
-
-def test_transport_returns_emissions(respx_mock: respx.MockRouter) -> None:
-    data = _load_fixture("transport_100km_occupancy2_construction.json")
+def test_transport_returns_emissions(
+        respx_mock: respx.MockRouter,
+        transport_100km_occupancy2_construction: object
+) -> None:
+    data = transport_100km_occupancy2_construction
     respx_mock.get(_URL).mock(return_value=httpx.Response(200, json=data))
 
     client = ImpactCO2Client()
@@ -128,14 +123,14 @@ def test_transport_http_errors(
 
 
 @pytest.mark.parametrize(
-    ("network_error", "expected_call"),
+    "network_error",
     [
-        (httpx.ConnectTimeout("timeout"), 2),
-        (httpx.ConnectError("connection refused"), 2),
+        httpx.ConnectTimeout("timeout"),
+        httpx.ConnectError("connection refused"),
     ],
 )
 def test_transport_network_errors(
-    respx_mock: respx.MockRouter, network_error: Exception, expected_call: int
+    respx_mock: respx.MockRouter, network_error: Exception
 ) -> None:
     route = respx_mock.get(_URL).mock(side_effect=network_error)
 
@@ -144,7 +139,7 @@ def test_transport_network_errors(
     with pytest.raises(APIUnavailableError):
         client.transport(TransportQuery(distance_km=10))
 
-    assert route.call_count == expected_call
+    assert route.call_count == 2
 
 
 def test_transport_non_json_response_raises(respx_mock: respx.MockRouter) -> None:

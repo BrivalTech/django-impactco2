@@ -1,24 +1,18 @@
-import json
+
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 
 from impactco2.errors import UnexpectedResponseError
 from impactco2.parsing import parse_transport_response
 
-_FIXTURES = Path(__file__).parent / "fixtures"
+
 _FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
-def _load_fixture(name: str) -> object:
-    path = _FIXTURES / name
 
-    return json.loads(path.read_text())
-
-
-def test_parse_transport_10km() -> None:
-    data = _load_fixture("transport_10km.json")
+def test_parse_transport_10k(transport_10km: object) -> None:
+    data = transport_10km
     response = parse_transport_response(data, _FETCHED_AT)
 
     assert len(response.emissions) == 3
@@ -28,8 +22,10 @@ def test_parse_transport_10km() -> None:
     assert response.fetched_at == _FETCHED_AT
 
 
-def test_parse_transport_100km() -> None:
-    data = _load_fixture("transport_100km_occupancy2_construction.json")
+def test_parse_transport_100km(
+        transport_100km_occupancy2_construction: object
+) -> None:
+    data = transport_100km_occupancy2_construction
     response = parse_transport_response(data, _FETCHED_AT)
 
     assert len(response.emissions) == 3
@@ -38,8 +34,10 @@ def test_parse_transport_100km() -> None:
     assert response.emissions[2].kg_co2e_per_person != pytest.approx(0.0, rel=1e-3)
 
 
-def test_transport_10km_emission_0_returns_a_float() -> None:
-    data = _load_fixture("transport_10km.json")
+def test_transport_10km_emission_0_returns_a_float(
+        transport_10km: object
+) -> None:
+    data = transport_10km
     response = parse_transport_response(data, _FETCHED_AT)
 
     assert isinstance(response.emissions[2].kg_co2e_per_person, float)
