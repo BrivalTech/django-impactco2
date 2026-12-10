@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 
 import pytest
@@ -6,14 +5,11 @@ import pytest
 from impactco2.errors import UnexpectedResponseError
 from impactco2.parsing import parse_transport_response
 
-
 _FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
-
-def test_parse_transport_10k(transport_10km: object) -> None:
-    data = transport_10km
-    response = parse_transport_response(data, _FETCHED_AT)
+def test_parse_transport_10km(transport_10km: object) -> None:
+    response = parse_transport_response(transport_10km, _FETCHED_AT)
 
     assert len(response.emissions) == 3
     assert response.emissions[0].mode_id == 2
@@ -22,11 +18,10 @@ def test_parse_transport_10k(transport_10km: object) -> None:
     assert response.fetched_at == _FETCHED_AT
 
 
-def test_parse_transport_100km(
-        transport_100km_occupancy2_construction: object
-) -> None:
-    data = transport_100km_occupancy2_construction
-    response = parse_transport_response(data, _FETCHED_AT)
+def test_parse_transport_100km(transport_100km_occupancy2_construction: object) -> None:
+    response = parse_transport_response(
+        transport_100km_occupancy2_construction, _FETCHED_AT
+    )
 
     assert len(response.emissions) == 3
     assert response.emissions[0].mode_id == 2
@@ -34,11 +29,8 @@ def test_parse_transport_100km(
     assert response.emissions[2].kg_co2e_per_person != pytest.approx(0.0, rel=1e-3)
 
 
-def test_transport_10km_emission_0_returns_a_float(
-        transport_10km: object
-) -> None:
-    data = transport_10km
-    response = parse_transport_response(data, _FETCHED_AT)
+def test_transport_10km_emission_0_returns_a_float(transport_10km: object) -> None:
+    response = parse_transport_response(transport_10km, _FETCHED_AT)
 
     assert isinstance(response.emissions[2].kg_co2e_per_person, float)
 

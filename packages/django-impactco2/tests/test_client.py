@@ -1,5 +1,3 @@
-
-
 import httpx
 import pytest
 import respx
@@ -16,11 +14,11 @@ _URL = "https://impactco2.fr/api/v1/transport"
 
 
 def test_transport_returns_emissions(
-        respx_mock: respx.MockRouter,
-        transport_100km_occupancy2_construction: object
+    respx_mock: respx.MockRouter, transport_100km_occupancy2_construction: object
 ) -> None:
-    data = transport_100km_occupancy2_construction
-    respx_mock.get(_URL).mock(return_value=httpx.Response(200, json=data))
+    respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json=transport_100km_occupancy2_construction)
+    )
 
     client = ImpactCO2Client()
     result = client.transport(TransportQuery(distance_km=100))
