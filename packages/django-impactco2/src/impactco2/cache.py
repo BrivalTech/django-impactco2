@@ -16,19 +16,20 @@ class CachedResult:
 class InMemoryCache:
     def __init__(
         self,
-        ttl_seconds: int = _DEFAULT_TTL_SECONDS,
+        ttl_seconds: float = _DEFAULT_TTL_SECONDS,
         clock: Callable[[], float] = time.monotonic,
-    ):
+    ) -> None:
         self._ttl_seconds = ttl_seconds
         self._clock = clock
         self._entries: dict[TransportQuery, tuple[TransportResult, float]] = {}
 
     def set(self, query: TransportQuery, result: TransportResult) -> None:
-        """Sort the result by time"""
+        """Store the result for the query, with the current time."""
         self._entries[query] = (result, self._clock())
 
     def get(self, query: TransportQuery) -> CachedResult | None:
-        """Find the result and calculate its age"""
+        """Return the cached result for the query, flagged as expired after
+        the TTL, or None if unknown."""
         entry = self._entries.get(query)
         if entry is None:
             return None

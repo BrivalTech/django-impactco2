@@ -1,9 +1,13 @@
 import dataclasses
+from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 
 from impactco2.errors import InvalidQueryError
-from impactco2.models import TransportQuery
+from impactco2.models import TransportQuery, TransportResult
+
+_FETCHED_AT = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
 def test_transport_query_default_values() -> None:
@@ -63,3 +67,23 @@ def test_transport_query_invalid_language(language: str) -> None:
 def test_transport_query_invalid_mode_id(mode_ids: tuple[int, ...]) -> None:
     with pytest.raises(InvalidQueryError):
         TransportQuery(distance_km=10, transport_mode_ids=mode_ids)
+
+
+def test_transport_result_not_from_cache_and_expired() -> None:
+    result = TransportResult(emissions=(), fetched_at=_FETCHED_AT)
+
+    assert result.from_cache is False
+    assert result.is_stale is False
+
+
+def test_transport_result_replace() -> None:
+    result = replace(
+        TransportResult(
+            emissions=(),
+            fetched_at=_FETCHED_AT,
+            from_cache=True,
+        )
+    )
+
+    assert result.from_cache is True
+    assert result.is_stale is False
