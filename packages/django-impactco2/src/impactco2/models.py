@@ -54,3 +54,5 @@ class TransportResult:
     emissions: tuple[TransportEmission, ...]
     fetched_at: datetime
     warning: str | None = None
+    from_cache: bool = False
+    is_stale: bool = False
