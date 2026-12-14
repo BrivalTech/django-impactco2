@@ -26,6 +26,26 @@ recommended: request one from the Impact CO2 team (ADEME).
 
 Data source: Impact CO2 (ADEME).
 
+## Caching
+
+Results are cached in memory for 24 hours: the same query does not call the API
+again until its cached result expires.
+
+When the API is unavailable and an expired result is cached, the client returns
+it instead of raising an error. The result then has `from_cache=True` and
+`is_stale=True`, so you can tell your users the data may be out of date.
+`fetched_at` always gives the date the data was actually retrieved from the API.
+
+To change the cache duration, pass your own cache:
+
+```python
+from impactco2.cache import InMemoryCache
+
+client = ImpactCO2Client(cache=InMemoryCache(ttl_seconds=6 * 60 * 60))
+```
+
+The cache lives in the current process and is lost when it restarts.
+
 ## License
 
 [MIT](LICENSE)

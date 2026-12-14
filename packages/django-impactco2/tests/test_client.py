@@ -2,6 +2,7 @@ import httpx
 import pytest
 import respx
 
+from impactco2.cache import InMemoryCache
 from impactco2.client import ImpactCO2Client
 from impactco2.errors import (
     APIRejectQueryError,
@@ -205,3 +206,110 @@ def test_client_close() -> None:
     client.close()
 
     assert client._http.is_closed
+
+
+def test_transport_same_query_uses_cache(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+    client = ImpactCO2Client()
+    first = client.transport(TransportQuery(distance_km=10))
+    second = client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 1
+    assert first.from_cache is False
+    assert second.from_cache is True
+
+
+def test_transport_different_queries_call_api(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+
+    client = ImpactCO2Client()
+    client.transport(TransportQuery(distance_km=10))
+    client.transport(TransportQuery(distance_km=20))
+
+    assert route.call_count == 2
+
+
+def test_transport_expired_cache_calls_api_again(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        return_value=httpx.Response(200, json={"data": []})
+    )
+    now = [1000.0]
+    client = ImpactCO2Client(cache=InMemoryCache(clock=lambda: now[0]))
+    client.transport(TransportQuery(distance_km=10))
+
+    now[0] += 24 * 3600 + 1
+    second = client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 2
+    assert second.from_cache is False
+
+
+def test_transport_serves_stale_result_when_api_unavailable(
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.get(_URL).mock(
+        side_effect=[
+            httpx.Response(200, json={"data": []}),
+            httpx.Response(503),
+            httpx.Response(503),
+        ]
+    )
+
+    now = [1000.0]
+    client = ImpactCO2Client(cache=InMemoryCache(clock=lambda: now[0]))
+    first = client.transport(TransportQuery(distance_km=10))
+
+    now[0] += 24 * 3600 + 1
+    second = client.transport(TransportQuery(distance_km=10))
+
+    assert second.from_cache is True
+    assert second.is_stale is True
+    assert second.fetched_at == first.fetched_at
+    assert route.call_count == 3
+
+
+def test_transport_does_not_serve_stale_result_on_rejected_query(
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.get(_URL).mock(
+        side_effect=[
+            httpx.Response(200, json={"data": []}),
+            httpx.Response(400),
+        ]
+    )
+
+    now = [1000.0]
+    client = ImpactCO2Client(cache=InMemoryCache(clock=lambda: now[0]))
+    client.transport(TransportQuery(distance_km=10))
+
+    now[0] += 24 * 3600 + 1
+
+    with pytest.raises(APIRejectQueryError):
+        client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 2
+
+
+def test_transport_errors_are_not_cached(respx_mock: respx.MockRouter) -> None:
+    route = respx_mock.get(_URL).mock(
+        side_effect=[
+            httpx.Response(503),
+            httpx.Response(503),
+            httpx.Response(200, json={"data": []}),
+        ]
+    )
+
+    client = ImpactCO2Client()
+
+    with pytest.raises(APIUnavailableError):
+        client.transport(TransportQuery(distance_km=10))
+
+    second = client.transport(TransportQuery(distance_km=10))
+
+    assert route.call_count == 3
+    assert second.from_cache is False

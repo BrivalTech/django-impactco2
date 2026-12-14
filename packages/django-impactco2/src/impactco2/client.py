@@ -1,9 +1,11 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import TracebackType
 from typing import Self
 
 import httpx
 
+from impactco2.cache import InMemoryCache
 from impactco2.errors import (
     APIRejectQueryError,
     APIUnavailableError,
@@ -19,7 +21,9 @@ _MAX_ATTEMPTS = 2
 
 
 class ImpactCO2Client:
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(
+        self, api_key: str | None = None, cache: InMemoryCache | None = None
+    ) -> None:
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._http = httpx.Client(
             base_url=_BASE_URL,
@@ -28,6 +32,7 @@ class ImpactCO2Client:
         )
         self._base_url = _BASE_URL
         self._timeout = _TIMEOUT
+        self._cache = cache if cache is not None else InMemoryCache()
 
     def __repr__(self) -> str:
         """Return string representation of ImpactCO2Client."""
@@ -36,7 +41,24 @@ class ImpactCO2Client:
         )
 
     def transport(self, query: TransportQuery) -> TransportResult:
-        """Fetch transport emissions for the query from the Impact CO2 API."""
+        """Return transport emissions for the query, using the cache when possible."""
+        cached = self._cache.get(query)
+        if cached is not None and not cached.is_expired:
+            return replace(cached.result, from_cache=True)
+
+        try:
+            result = self._fetch_transport(query)
+        except APIUnavailableError:
+            if cached is not None:
+                return replace(cached.result, from_cache=True, is_stale=True)
+            raise
+
+        self._cache.set(query, result)
+
+        return result
+
+    def _fetch_transport(self, query: TransportQuery) -> TransportResult:
+        """Call the Impact CO2 API for the query, without using the cache."""
         params: dict[str, str | int] = {
             "km": query.distance_km,
             "occupencyRate": query.occupancy,
