@@ -15,3 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Package errors: `ImpactCO2Error`, `InvalidQueryError`, `APIUnavailableError`, `APIRejectQueryError`, `UnexpectedResponseError`.
 - `ImpactCO2Client` with `transport()`: timeouts, one retry on network or server errors, usable as a context manager.
 - Type information (`py.typed`).
+- `InMemoryCache`: in-memory cache with a time-to-live (24 hours by default) and an injectable clock.
+- Caching in `ImpactCO2Client`, enabled by default: a fresh cached result is returned without calling the API.
+- Stale results: when the API is unavailable, the last known result is returned instead of an error.
+- `from_cache` and `is_stale` flags on `TransportResult`.

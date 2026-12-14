@@ -304,7 +304,7 @@ def test_transport_errors_are_not_cached(respx_mock: respx.MockRouter) -> None:
         ]
     )
 
-    client = ImpactCO2Client(cache=InMemoryCache())
+    client = ImpactCO2Client()
 
     with pytest.raises(APIUnavailableError):
         client.transport(TransportQuery(distance_km=10))
