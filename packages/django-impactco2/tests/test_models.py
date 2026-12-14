@@ -1,5 +1,4 @@
 import dataclasses
-from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -69,7 +68,7 @@ def test_transport_query_invalid_mode_id(mode_ids: tuple[int, ...]) -> None:
         TransportQuery(distance_km=10, transport_mode_ids=mode_ids)
 
 
-def test_transport_result_not_from_cache_and_expired() -> None:
+def test_transport_result_default_flags() -> None:
     result = TransportResult(emissions=(), fetched_at=_FETCHED_AT)
 
     assert result.from_cache is False
@@ -77,13 +76,9 @@ def test_transport_result_not_from_cache_and_expired() -> None:
 
 
 def test_transport_result_replace() -> None:
-    result = replace(
-        TransportResult(
-            emissions=(),
-            fetched_at=_FETCHED_AT,
-            from_cache=True,
-        )
-    )
+    result = TransportResult(emissions=(), fetched_at=_FETCHED_AT)
+    copy = dataclasses.replace(result, from_cache=True)
 
-    assert result.from_cache is True
+    assert copy.from_cache is True
+    assert result.from_cache is False
     assert result.is_stale is False
