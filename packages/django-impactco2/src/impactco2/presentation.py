@@ -1,0 +1,31 @@
+import math
+
+from impactco2.models import TransportEmission
+
+
+def sort_by_emissions(
+    emissions: tuple[TransportEmission, ...],
+) -> tuple[TransportEmission, ...]:
+    """Sort transport emissions from lowest to highest"""
+    return tuple(sorted(emissions, key=lambda emission: emission.kg_co2e_per_person))
+
+
+def round_significant(value: float, digits: int = 2) -> float:
+    """Round value to the given number of significant digits."""
+    if value == 0:
+        return 0.0
+
+    exponent = math.floor(math.log10(abs(value)))
+    number_of_digits = digits - 1 - exponent
+
+    return round(value, number_of_digits)
+
+
+def emissions_ratio(higher: float, lower: float) -> float | None:
+    """Return how many times higher emits more than lower, or None if lower is zero."""
+    if lower == 0.0:
+        return None
+
+    ratio = higher / lower
+
+    return ratio

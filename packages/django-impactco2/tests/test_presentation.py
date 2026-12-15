@@ -1,0 +1,59 @@
+import pytest
+
+from impactco2.models import TransportEmission
+from impactco2.presentation import emissions_ratio, round_significant, sort_by_emissions
+
+
+def test_emissions_sorted_with_different_values() -> None:
+    train = TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023)
+    car = TransportEmission(
+        mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1
+    )
+    bike = TransportEmission(mode_id=7, label="Vélo mécanique", kg_co2e_per_person=0.0)
+
+    sorted_emissions = sort_by_emissions((train, car, bike))
+
+    assert sorted_emissions == (bike, train, car)
+
+
+def test_emissions_sorted_with_same_values() -> None:
+    car = TransportEmission(
+        mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1
+    )
+    electric_car = TransportEmission(
+        mode_id=5, label="Voiture électrique", kg_co2e_per_person=1.1
+    )
+
+    sorted_emissions = sort_by_emissions((electric_car, car))
+
+    assert sorted_emissions == (electric_car, car)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (1.1056, 1.1),
+        (0.02297, 0.023),
+        (11.056, 11.0),
+        (0.0, 0.0),
+        (7.112670611477167, 7.1),
+    ],
+)
+def test_presentation_return_rounded_emissions(value: float, expected: float) -> None:
+    rounded_emissions = round_significant(value)
+
+    assert rounded_emissions == pytest.approx(expected)
+
+
+def test_presentation_ratio() -> None:
+    value_high = 1.1
+    value_low = 0.023
+
+    assert emissions_ratio(value_high, value_low) == pytest.approx(47.8, rel=1e-2)
+
+
+def test_presentation_ratio_divided_by_zero_returns_none() -> None:
+    value_high = 1.1
+    value_low = 0.0
+
+    assert emissions_ratio(value_high, value_low) is None
