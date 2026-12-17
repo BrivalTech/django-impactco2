@@ -29,3 +29,11 @@ def emissions_ratio(higher: float, lower: float) -> float | None:
     ratio = higher / lower
 
     return ratio
+
+
+def significant_decimals(value: float, digits: int = 2) -> int:
+    """Return number of decimals significant digits in value."""
+    if value == 0:
+        return 0
+
+    return max(0, digits - 1 - math.floor(math.log10(abs(value))))

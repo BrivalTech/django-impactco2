@@ -1,7 +1,12 @@
 import pytest
 
 from impactco2.models import TransportEmission
-from impactco2.presentation import emissions_ratio, round_significant, sort_by_emissions
+from impactco2.presentation import (
+    emissions_ratio,
+    round_significant,
+    significant_decimals,
+    sort_by_emissions,
+)
 
 
 def test_emissions_sorted_with_different_values() -> None:
@@ -57,3 +62,12 @@ def test_presentation_ratio_divided_by_zero_returns_none() -> None:
     value_low = 0.0
 
     assert emissions_ratio(value_high, value_low) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(0.023, 3), (1.1, 1), (11.0, 0), (123.4, 0), (0.0, 0)]
+)
+def test_presentation_significant_decimals(value: float, expected: int) -> None:
+    decimals = significant_decimals(value)
+
+    assert decimals == expected
