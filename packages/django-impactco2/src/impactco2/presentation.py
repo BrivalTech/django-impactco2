@@ -32,7 +32,7 @@ def emissions_ratio(higher: float, lower: float) -> float | None:
 
 
 def significant_decimals(value: float, digits: int = 2) -> int:
-    """Return number of decimals significant digits in value."""
+    """Return the number of decimals to display for the given significant digits."""
     if value == 0:
         return 0
 
