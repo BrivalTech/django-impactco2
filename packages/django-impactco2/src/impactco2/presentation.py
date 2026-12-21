@@ -37,3 +37,12 @@ def significant_decimals(value: float, digits: int = 2) -> int:
         return 0
 
     return max(0, digits - 1 - math.floor(math.log10(abs(value))))
+
+
+def bar_lengths(values: tuple[float, ...], max_length: float) -> tuple[float, ...]:
+    """Return the length of each bar, proportional to its value."""
+    highest_value = max(values, default=0.0)
+    if highest_value == 0.0:
+        return tuple(0.0 for _ in values)
+
+    return tuple(value / highest_value * max_length for value in values)

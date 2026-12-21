@@ -1,0 +1,26 @@
+{% load i18n l10n %}
+{% if bars %}
+    <figure class="impactco2-chart">
+        <svg role="img" aria-labelledby="{{ chart_id }}-title"
+             viewBox="0 0 400  {{ height|unlocalize }}">
+            <title id="{{ chart_id }}-title">
+                {% translate "Carbon footprint per person, by transport mode" %}
+            </title>
+            {% for bar in bars %}
+                <text x="0" y="{{ bar.label_y|unlocalize }}" fill="currentColor">{{ bar.label }}</text>
+                <rect
+                        x="0"
+                        y="{{ bar.bar_y|unlocalize }}"
+                        width="{{ bar.length|unlocalize }}"
+                        height="12"
+                        fill="currentColor"
+                />
+                <text x="{{ bar.value_x|unlocalize }}"
+                      y="{{ bar.value_y|unlocalize }}"
+                      fill="currentColor">
+                    {{ bar.kg|floatformat:bar.decimals }}
+                </text>
+            {% endfor %}
+        </svg>
+    </figure>
+{% endif %}

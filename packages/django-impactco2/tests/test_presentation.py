@@ -2,11 +2,14 @@ import pytest
 
 from impactco2.models import TransportEmission
 from impactco2.presentation import (
+    bar_lengths,
     emissions_ratio,
     round_significant,
     significant_decimals,
     sort_by_emissions,
 )
+
+_BAR_MAX_LENGTH = 300
 
 
 def test_emissions_sorted_with_different_values() -> None:
@@ -71,3 +74,24 @@ def test_presentation_significant_decimals(value: float, expected: int) -> None:
     decimals = significant_decimals(value)
 
     assert decimals == expected
+
+
+def test_bar_lengths_highest_value_gets_max_length() -> None:
+    values = (0.12, 11.0, 1.1)
+    lengths = bar_lengths(values=values, max_length=_BAR_MAX_LENGTH)
+
+    assert lengths[1] == _BAR_MAX_LENGTH
+
+
+def test_bar_lengths_are_proportional() -> None:
+    lengths = bar_lengths(values=(0.023, 1.1), max_length=_BAR_MAX_LENGTH)
+
+    assert lengths == pytest.approx((6.27, 300.0), rel=1e-2)
+
+
+def test_bar_lengths_all_zero_values() -> None:
+    values = (0.0, 0.0)
+    lengths = bar_lengths(values=values, max_length=_BAR_MAX_LENGTH)
+
+    assert lengths == (0.0, 0.0)
+    assert bar_lengths(values=(), max_length=_BAR_MAX_LENGTH) == ()
