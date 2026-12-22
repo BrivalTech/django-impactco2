@@ -4,6 +4,7 @@ from impactco2.models import TransportEmission
 from impactco2.presentation import (
     bar_lengths,
     emissions_ratio,
+    extremes,
     round_significant,
     significant_decimals,
     sort_by_emissions,
@@ -95,3 +96,35 @@ def test_bar_lengths_all_zero_values() -> None:
 
     assert lengths == (0.0, 0.0)
     assert bar_lengths(values=(), max_length=_BAR_MAX_LENGTH) == ()
+
+
+def test_extremes_no_emissions_or_less_than_two_returns_none() -> None:
+    assert extremes(()) is None
+
+    train = TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023)
+
+    assert extremes((train,)) is None
+
+
+def test_extremes_returns_lowest_and_highest() -> None:
+    train = TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023)
+    car = TransportEmission(
+        mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1
+    )
+    bike = TransportEmission(mode_id=7, label="Vélo mécanique", kg_co2e_per_person=0.0)
+
+    emissions = (car, bike, train)
+
+    assert extremes(emissions) == (bike, car)
+
+
+def test_extremes_equality_emissions_returns_none() -> None:
+    car = TransportEmission(
+        mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1
+    )
+    electric_car = TransportEmission(
+        mode_id=5, label="Voiture électrique", kg_co2e_per_person=1.1
+    )
+    emissions = (car, electric_car)
+
+    assert extremes(emissions) is None

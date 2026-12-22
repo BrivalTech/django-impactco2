@@ -46,3 +46,21 @@ def bar_lengths(values: tuple[float, ...], max_length: float) -> tuple[float, ..
         return tuple(0.0 for _ in values)
 
     return tuple(value / highest_value * max_length for value in values)
+
+
+def extremes(
+    emissions: tuple[TransportEmission, ...],
+) -> tuple[TransportEmission, TransportEmission] | None:
+    """Return the lowest and highest emissions, or None if there is nothing
+    to compare."""
+    if len(emissions) < 2:
+        return None
+
+    sorted_emissions = sort_by_emissions(emissions)
+    lowest = sorted_emissions[0]
+    highest = sorted_emissions[-1]
+
+    if lowest.kg_co2e_per_person == highest.kg_co2e_per_person:
+        return None
+
+    return (lowest, highest)

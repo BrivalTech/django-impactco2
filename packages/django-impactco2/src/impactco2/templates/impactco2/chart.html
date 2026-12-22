@@ -2,10 +2,8 @@
 {% if bars %}
     <figure class="impactco2-chart">
         <svg role="img" aria-labelledby="{{ chart_id }}-title"
-             viewBox="0 0 400  {{ height|unlocalize }}">
-            <title id="{{ chart_id }}-title">
-                {% translate "Carbon footprint per person, by transport mode" %}
-            </title>
+             viewBox="0 0 400 {{ height|unlocalize }}">
+            <title id="{{ chart_id }}-title">{% translate "Carbon footprint per person, by transport mode" %}</title>
             {% for bar in bars %}
                 <text x="0" y="{{ bar.label_y|unlocalize }}" fill="currentColor">{{ bar.label }}</text>
                 <rect
@@ -17,10 +15,21 @@
                 />
                 <text x="{{ bar.value_x|unlocalize }}"
                       y="{{ bar.value_y|unlocalize }}"
-                      fill="currentColor">
-                    {{ bar.kg|floatformat:bar.decimals }}
-                </text>
+                      fill="currentColor">{{ bar.kg|floatformat:bar.decimals }}</text>
             {% endfor %}
         </svg>
+        {% if summary %}
+            <figcaption>
+                {% if summary.has_ratio %}
+                    {% blocktranslate trimmed with high=summary.high_label low=summary.low_label ratio=summary.ratio|floatformat:summary.ratio_decimals %}
+                        {{ high }} emits {{ ratio }} times more than {{ low }}, per person.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed with low=summary.low_label high=summary.high_label kg=summary.high_kg|floatformat:summary.high_decimals %}
+                        {{ low }} emits no CO₂e; {{ high }} emits {{ kg }} kg CO₂e per person.
+                    {% endblocktranslate %}
+                {% endif %}
+            </figcaption>
+        {% endif %}
     </figure>
 {% endif %}

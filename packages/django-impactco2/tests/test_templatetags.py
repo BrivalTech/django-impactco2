@@ -191,7 +191,7 @@ def test_template_chart_highest_value_has_max_length() -> None:
     assert 'width="300.0"' in rendered
 
 
-def test_template_chat_attributes_are_not_localized() -> None:
+def test_template_chart_attributes_are_not_localized() -> None:
     result = _result(
         TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
         TransportEmission(mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1),
@@ -205,7 +205,7 @@ def test_template_chat_attributes_are_not_localized() -> None:
     assert "0,023" in rendered
 
 
-def test_template_chart_generates_ujnique_ids() -> None:
+def test_template_chart_generates_unique_ids() -> None:
     result = _result(
         TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
     )
@@ -216,3 +216,58 @@ def test_template_chart_generates_ujnique_ids() -> None:
     assert first is not None
     assert second is not None
     assert first.group(1) != second.group(1)
+
+
+def test_template_chart_summary_with_ratio() -> None:
+    result = _result(
+        TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
+        TransportEmission(mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1),
+    )
+    rendered = _render_chart(result)
+
+    with translation.override("fr"):
+        assertInHTML(
+            "<figcaption>Voiture thermique emits 48 times more than TGV, "
+            "per person.</figcaption>",
+            rendered,
+        )
+
+
+def test_test_template_chart_summary_with_ratio_summary_with_one_zero_emissions() -> (
+    None
+):
+    result = _result(
+        TransportEmission(mode_id=7, label="Vélo mécanique", kg_co2e_per_person=0.0),
+        TransportEmission(mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1),
+    )
+    rendered = _render_chart(result)
+
+    assertInHTML(
+        "<figcaption>Vélo mécanique emits no CO₂e; Voiture thermique "
+        "emits 1.1 kg CO₂e per person.</figcaption>",
+        rendered,
+    )
+
+
+def test_template_chart_no_summary_with_only_one_emission() -> None:
+    result = _result(
+        TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
+    )
+    rendered = _render_chart(result)
+
+    assert "<figcaption" not in rendered
+    assert "<svg" in rendered
+
+
+def test_template_chart_escapes_labels() -> None:
+    result = _result(
+        TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
+        TransportEmission(
+            mode_id=2, label="<script>alert(1)</script>", kg_co2e_per_person=0.293
+        ),
+    )
+
+    rendered = _render_chart(result)
+
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;" in rendered

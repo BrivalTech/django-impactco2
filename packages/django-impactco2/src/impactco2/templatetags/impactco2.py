@@ -5,6 +5,8 @@ from django import template
 from impactco2.models import TransportResult
 from impactco2.presentation import (
     bar_lengths,
+    emissions_ratio,
+    extremes,
     round_significant,
     significant_decimals,
     sort_by_emissions,
@@ -55,7 +57,30 @@ def impactco2_chart(
         for index, emission in enumerate(emissions)
     ]
 
+    summary: dict[str, object] | None = None
+    pair = extremes(emissions)
+
+    if pair is not None:
+        lowest, highest = pair
+        ratio = emissions_ratio(highest.kg_co2e_per_person, lowest.kg_co2e_per_person)
+        summary = {
+            "low_label": lowest.label,
+            "high_label": highest.label,
+            "has_ratio": ratio is not None,
+        }
+        if ratio is not None:
+            summary["ratio"] = round_significant(ratio)
+            summary["ratio_decimals"] = significant_decimals(ratio)
+        else:
+            summary["high_kg"] = round_significant(highest.kg_co2e_per_person)
+            summary["high_decimals"] = significant_decimals(highest.kg_co2e_per_person)
+
     if chart_id is None:
         chart_id = uuid.uuid4().hex[:8]
 
-    return {"bars": bars, "chart_id": chart_id, "height": len(bars) * _ROW_HEIGHT}
+    return {
+        "bars": bars,
+        "chart_id": chart_id,
+        "height": len(bars) * _ROW_HEIGHT,
+        "summary": summary,
+    }
