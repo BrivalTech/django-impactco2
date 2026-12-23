@@ -84,3 +84,12 @@ def impactco2_chart(
         "height": len(bars) * _ROW_HEIGHT,
         "summary": summary,
     }
+
+
+@register.inclusion_tag("impactco2/source.html")
+def impactco2_source(result: TransportResult) -> dict[str, object]:
+    """Build the data source mention, with the retrieval date."""
+    return {
+        "fetched_at": result.fetched_at,
+        "is_stale": result.is_stale,
+    }

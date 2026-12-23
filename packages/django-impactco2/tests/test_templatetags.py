@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -26,6 +27,12 @@ def _render_chart(result: TransportResult, chart_id: str | None = "c1") -> str:
     return Template(
         "{% load impactco2 %}{% impactco2_chart result chart_id=chart_id %}"
     ).render(Context({"result": result, "chart_id": chart_id}))
+
+
+def _render_source(result: TransportResult) -> str:
+    return Template("{% load impactco2 %}{% impactco2_source result %}").render(
+        Context({"result": result})
+    )
 
 
 def test_template_table_html_structure() -> None:
@@ -225,17 +232,14 @@ def test_template_chart_summary_with_ratio() -> None:
     )
     rendered = _render_chart(result)
 
-    with translation.override("fr"):
-        assertInHTML(
-            "<figcaption>Voiture thermique emits 48 times more than TGV, "
-            "per person.</figcaption>",
-            rendered,
-        )
+    assertInHTML(
+        "<figcaption>Voiture thermique emits 48 times more than TGV, "
+        "per person.</figcaption>",
+        rendered,
+    )
 
 
-def test_test_template_chart_summary_with_ratio_summary_with_one_zero_emissions() -> (
-    None
-):
+def test_template_chart_summary_with_zero_emission() -> None:
     result = _result(
         TransportEmission(mode_id=7, label="Vélo mécanique", kg_co2e_per_person=0.0),
         TransportEmission(mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1),
@@ -271,3 +275,50 @@ def test_template_chart_escapes_labels() -> None:
 
     assert "<script>" not in rendered
     assert "&lt;script&gt;" in rendered
+
+
+def test_template_source_structure() -> None:
+    rendered = _render_source(_result())
+
+    assertInHTML(
+        '<a href="https://impactco2.fr">Impact CO2 (ADEME)</a>',
+        rendered,
+    )
+
+
+def test_template_source_displays_readable_date() -> None:
+    rendered = _render_source(_result())
+
+    assert "Nov. 30, 2026" in rendered
+
+
+def test_template_source_has_machine_readable_date() -> None:
+    rendered = _render_source(_result())
+
+    assert 'datetime="2026-11-30' in rendered
+
+
+def test_template_source_date_in_french() -> None:
+    with translation.override("fr"):
+        rendered = _render_source(_result())
+
+    assert "30 novembre 2026" in rendered
+    assert 'datetime="2026-11-30' in rendered
+
+
+def test_template_source_warns_when_stale() -> None:
+    result = replace(_result(), is_stale=True)
+
+    rendered = _render_source(result)
+
+    assertInHTML(
+        '<p class="impactco2-stale">The Impact CO2 API is currently unavailable: '
+        "these figures may be out of date.</p>",
+        rendered,
+    )
+
+
+def test_template_source_no_warning_when_fresh() -> None:
+    rendered = _render_source(_result())
+
+    assert "may be out of date" not in rendered
