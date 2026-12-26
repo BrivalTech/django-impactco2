@@ -1,0 +1,22 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}{% endblock %} – Impact CO2, démonstration</title>
+    </head>
+    <body>
+        <a class="skip-link" href="#main">Aller au contenu</a>
+        <header>
+            <p><a href="/">Impact CO2, démonstration</a></p>
+            <nav aria-label="Navigation principale">…</nav>
+        </header>
+        <main id="main" tabindex="-1">
+            {% block content %}{% endblock %}
+        </main>
+        <footer>
+            <p>Données : Impact CO2 (ADEME). Site de démonstration réalisé par BrivalTech.</p>
+        </footer>
+    </body>
+</html>
