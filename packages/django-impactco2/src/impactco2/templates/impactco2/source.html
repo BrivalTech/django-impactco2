@@ -1,0 +1,12 @@
+{% load i18n %}
+<p class="impactco2-source">
+    {% blocktranslate trimmed with date=fetched_at|date:"DATE_FORMAT" iso=fetched_at|date:"c" %}
+        Source: <a href="https://impactco2.fr">Impact CO2 (ADEME)</a>, data
+    retrieved on <time datetime="{{ iso }}">{{ date }}</time>.
+    {% endblocktranslate %}
+</p>
+{% if is_stale %}
+    <p class="impactco2-stale">
+        {% translate "The Impact CO2 API is currently unavailable: these figures may be out of date." %}
+    </p>
+{% endif %}

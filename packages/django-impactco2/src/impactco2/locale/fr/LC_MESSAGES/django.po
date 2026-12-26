@@ -1,0 +1,62 @@
+# French translation of django-impactco2
+# Copyright (C) 2026 BrivalTech
+# This file is distributed under the same license as the django-impactco2 package.
+# BrivalTech, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-impactco2 0.0.1\n"
+"Report-Msgid-Bugs-To: https://github.com/BrivalTech/django-impactco2/issues\n"
+"POT-Creation-Date: 2026-12-23 12:02+0100\n"
+"PO-Revision-Date: 2026-12-23 12:45+0100\nn"
+"Last-Translator: BrivalTech\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % "
+"1000000 == 0 ? 1 : 2;\n"
+
+#: templates/impactco2/chart.html:6 templates/impactco2/table.html:5
+msgid "Carbon footprint per person, by transport mode"
+msgstr "Empreinte carbone par personne, selon le mode de transport"
+
+#: templates/impactco2/chart.html:24
+#, python-format
+msgid "%(high)s emits %(ratio)s times more than %(low)s, per person."
+msgstr "%(high)s émet %(ratio)s fois plus que %(low)s, par personne."
+
+#: templates/impactco2/chart.html:28
+#, python-format
+msgid "%(low)s emits no CO₂e; %(high)s emits %(kg)s kg CO₂e per person."
+msgstr "%(low)s n'émet pas de CO₂e ; %(high)s émet %(kg)s kg CO₂e par personne."
+
+#: templates/impactco2/source.html:3
+#, python-format
+msgid ""
+"Source: <a href=\"https://impactco2.fr\">Impact CO2 (ADEME)</a>, data "
+"retrieved on <time datetime=\"%(iso)s\">%(date)s</time>."
+msgstr ""
+"Source : <a href=\"https://impactco2.fr\">Impact CO2 (ADEME)</a>, "
+"données récupérées le <time datetime=\"%(iso)s\">%(date)s</time>."
+
+#: templates/impactco2/source.html:10
+msgid ""
+"The Impact CO2 API is currently unavailable: these figures may be out of "
+"date."
+msgstr ""
+"L'API Impact CO2 est momentanément indisponible : ces chiffres peuvent ne "
+"pas être à jour."
+
+#: templates/impactco2/table.html:9
+msgid "Transport mode"
+msgstr "Mode de transport"
+
+#: templates/impactco2/table.html:10
+msgid "Emissions per person (kg CO₂e)"
+msgstr "Émissions par personne (kg CO₂e)"
+
+#: templates/impactco2/table.html:23
+msgid "No emission data available"
+msgstr "Aucune donnée d'émission disponible"

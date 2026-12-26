@@ -19,3 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Caching in `ImpactCO2Client`, enabled by default: a fresh cached result is returned without calling the API.
 - Stale results: when the API is unavailable, the last known result is returned instead of an error.
 - `from_cache` and `is_stale` flags on `TransportResult`.
+- Django template tags (`{% load impactco2 %}`): `impactco2_table`, `impactco2_chart` and `impactco2_source`, accessible and without JavaScript.
+- French translation of the template tags.
+
+### Changed
+
+- Django is now a dependency (`django>=5.2`).

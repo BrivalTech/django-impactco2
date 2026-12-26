@@ -46,6 +46,38 @@ client = ImpactCO2Client(cache=InMemoryCache(ttl_seconds=6 * 60 * 60))
 
 The cache lives in the current process and is lost when it restarts.
 
+## Django template tags
+
+Add the app to your settings:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "impactco2",
+]
+```
+
+Then display a result in a template:
+
+```django
+{% load impactco2 %}
+
+{% impactco2_table result %}
+{% impactco2_chart result %}
+{% impactco2_source result %}
+```
+
+- `impactco2_table`: an accessible table, sorted from the lowest to the highest emissions.
+- `impactco2_chart`: a horizontal bar chart in SVG, with a one-sentence summary.
+- `impactco2_source`: the data source, the retrieval date and a warning when the data may be out of date.
+
+The components are designed for accessibility (RGAA / WCAG) and low impact:
+no JavaScript, no external resources, no imposed styles. Style them with the
+`impactco2-table`, `impactco2-chart`, `impactco2-source` and `impactco2-stale`
+CSS classes. The chart uses `currentColor`, so it follows your text colour.
+
+Texts are available in English and French, and follow the active Django
+language. Dates are shown in your site's `TIME_ZONE`.
 ## License
 
 [MIT](LICENSE)
