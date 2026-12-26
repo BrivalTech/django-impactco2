@@ -45,7 +45,8 @@ def test_template_table_html_structure() -> None:
     rendered = _render_table(result)
 
     assertInHTML(
-        "<caption>Carbon footprint per person, by transport mode</caption>", rendered
+        "<caption>Carbon footprint per person, by transport mode</caption>",
+        rendered,
     )
     assertInHTML('<th scope="col">Transport mode</th>', rendered)
 
@@ -322,3 +323,53 @@ def test_template_source_no_warning_when_fresh() -> None:
     rendered = _render_source(_result())
 
     assert "may be out of date" not in rendered
+
+
+def test_template_table_structure_in_french() -> None:
+    result = _result(
+        TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.293),
+    )
+    with translation.override("fr"):
+        rendered = _render_table(result)
+        assertInHTML(
+            "<caption>Empreinte carbone par personne, selon le mode de "
+            "transport</caption>",
+            rendered,
+        )
+
+
+def test_template_chart_summary_with_ratio_in_french() -> None:
+    result = _result(
+        TransportEmission(mode_id=2, label="TGV", kg_co2e_per_person=0.023),
+        TransportEmission(mode_id=4, label="Voiture thermique", kg_co2e_per_person=1.1),
+    )
+
+    with translation.override("fr"):
+        rendered = _render_chart(result)
+
+        assertInHTML(
+            "<figcaption>Voiture thermique émet 48 fois plus que "
+            "TGV, par personne.</figcaption>",
+            rendered,
+        )
+
+
+def test_template_source_in_french() -> None:
+    with translation.override("fr"):
+        rendered = _render_source(_result())
+
+    assert "30 novembre 2026" in rendered
+    assert "données récupérées le" in rendered
+
+
+def test_template_source_warning_when_stale_in_french() -> None:
+    result = replace(_result(), is_stale=True)
+
+    with translation.override("fr"):
+        rendered = _render_source(result)
+
+    assertInHTML(
+        "L'API Impact CO2 est momentanément indisponible : ces chiffres peuvent ne "
+        "pas être à jour.",
+        rendered,
+    )
